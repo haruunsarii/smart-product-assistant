@@ -31,6 +31,7 @@ interface StreamAssistantOptions {
   message: string;
   context: AssistantContext;
   signal: AbortSignal;
+  timeoutMs?: number;
   onMeta: (event: StreamMetaEvent) => void;
   onDelta: (event: StreamDeltaEvent) => void;
   onDone: (event: StreamDoneEvent) => void;
@@ -127,73 +128,115 @@ export async function streamAssistantResponse({
   message,
   context,
   signal,
+  timeoutMs = 15_000,
   onMeta,
   onDelta,
   onDone,
   onToolCall,
   onUiCard,
 }: StreamAssistantOptions): Promise<void> {
-  const response = await fetch('/api/assistant', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, context }),
-    signal,
-  });
+  const internalController = new AbortController();
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-  if (!response.ok) {
-    const rawBody: unknown = await response.json().catch(() => ({}));
-    const apiError = (rawBody as ErrorPayload)?.error;
-    throw new AssistantApiError(
-      response.status,
-      apiError ?? 'Sunucu isteği doğrulanamadı. Lütfen tekrar deneyin.',
-    );
+  const resetTimeout = () => {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      internalController.abort();
+    }, timeoutMs);
+  };
+
+  const onCallerAbort = () => {
+    internalController.abort();
+  };
+
+  if (signal.aborted) {
+    internalController.abort();
+  } else {
+    signal.addEventListener('abort', onCallerAbort, { once: true });
   }
 
-  const reader = response.body?.getReader();
-  if (!reader) {
-    throw new AssistantApiError(500, 'Akış (stream) yanıt gövdesi alınamadı.');
-  }
-
-  const decoder = new TextDecoder();
-  let buffer = '';
+  resetTimeout();
 
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    const response = await fetch('/api/assistant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, context }),
+      signal: internalController.signal,
+    });
 
-      buffer += decoder.decode(value, { stream: true });
-      buffer = buffer.replace(/\r\n/g, '\n');
+    if (!response.ok) {
+      const rawBody: unknown = await response.json().catch(() => ({}));
+      const apiError = (rawBody as ErrorPayload)?.error;
+      throw new AssistantApiError(
+        response.status,
+        apiError ?? 'Sunucu isteği doğrulanamadı. Lütfen tekrar deneyin.',
+      );
+    }
 
-      let boundaryIndex = buffer.indexOf('\n\n');
-      while (boundaryIndex !== -1) {
-        const block = buffer.slice(0, boundaryIndex);
-        buffer = buffer.slice(boundaryIndex + 2);
-        if (block.trim().length > 0) {
-          processSseBlock(block, {
-            onMeta,
-            onDelta,
-            onDone,
-            onToolCall,
-            onUiCard,
-          });
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new AssistantApiError(
+        500,
+        'Akış (stream) yanıt gövdesi alınamadı.',
+      );
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        resetTimeout();
+
+        buffer += decoder.decode(value, { stream: true });
+        buffer = buffer.replace(/\r\n/g, '\n');
+
+        let boundaryIndex = buffer.indexOf('\n\n');
+        while (boundaryIndex !== -1) {
+          const block = buffer.slice(0, boundaryIndex);
+          buffer = buffer.slice(boundaryIndex + 2);
+          if (block.trim().length > 0) {
+            processSseBlock(block, {
+              onMeta,
+              onDelta,
+              onDone,
+              onToolCall,
+              onUiCard,
+            });
+          }
+          boundaryIndex = buffer.indexOf('\n\n');
         }
-        boundaryIndex = buffer.indexOf('\n\n');
       }
-    }
 
-    buffer += decoder.decode();
-    buffer = buffer.replace(/\r\n/g, '\n');
-    if (buffer.trim().length > 0) {
-      processSseBlock(buffer, {
-        onMeta,
-        onDelta,
-        onDone,
-        onToolCall,
-        onUiCard,
-      });
+      buffer += decoder.decode();
+      buffer = buffer.replace(/\r\n/g, '\n');
+      if (buffer.trim().length > 0) {
+        processSseBlock(buffer, {
+          onMeta,
+          onDelta,
+          onDone,
+          onToolCall,
+          onUiCard,
+        });
+      }
+    } finally {
+      reader.releaseLock();
     }
+  } catch (err: unknown) {
+    if (timedOut) {
+      throw new AssistantApiError(
+        504,
+        'İstek zaman aşımına uğradı (timeout). Lütfen tekrar deneyin.',
+      );
+    }
+    throw err;
   } finally {
-    reader.releaseLock();
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    signal.removeEventListener('abort', onCallerAbort);
   }
 }

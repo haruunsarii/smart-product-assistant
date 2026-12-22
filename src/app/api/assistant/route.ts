@@ -48,7 +48,7 @@ function formatSseEvent(eventName: string, payload: unknown): Uint8Array {
 
 export async function POST(request: NextRequest) {
   const clientKey = getClientKey(request);
-  const limitResult = checkRateLimit(clientKey, 15, 60_000);
+  const limitResult = checkRateLimit(clientKey, 30, 60_000);
 
   if (!limitResult.allowed) {
     return NextResponse.json(
@@ -102,6 +102,19 @@ export async function POST(request: NextRequest) {
     currentContext: context,
   });
 
+  if (plan.simulateError) {
+    return NextResponse.json(
+      { error: plan.simulateError.message },
+      {
+        status: plan.simulateError.status,
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-RateLimit-Remaining': String(limitResult.remaining),
+        },
+      },
+    );
+  }
+
   const contextTokenEstimate = Math.max(
     1,
     Math.ceil(JSON.stringify(context).length / 4),
@@ -153,8 +166,6 @@ export async function POST(request: NextRequest) {
             const validatedCard = UiCardEventSchema.parse(plan.uiCard);
             controller.enqueue(formatSseEvent('ui_card', validatedCard));
           } else if (plan.rawInvalidUiCard !== undefined) {
-            // Sadece bilinçli fallback testi için ham bozuk JSON gönderilir;
-            // istemci tarafındaki Zod doğrulaması bunu yakalayıp fallback render eder.
             controller.enqueue(formatSseEvent('ui_card', plan.rawInvalidUiCard));
           }
 

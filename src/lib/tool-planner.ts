@@ -16,7 +16,13 @@ import {
 } from '@/lib/catalog';
 import { buildMockMarkdownReply } from '@/lib/mock-stream-reply';
 
+export interface SimulatedError {
+  status: number;
+  message: string;
+}
+
 export interface PlannedAssistantTurn {
+  simulateError?: SimulatedError;
   toolCall?: ToolCallEvent;
   uiCard?: UiCardEvent;
   rawInvalidUiCard?: unknown;
@@ -29,6 +35,37 @@ interface PlanParams {
   message: string;
   catalog: Product[];
   currentContext: AssistantContext;
+}
+
+function isServiceErrorTest(normalized: string): boolean {
+  return (
+    normalized.includes('503 testi') ||
+    normalized.includes('503 hata') ||
+    normalized.includes('servis hatası') ||
+    normalized.includes('servis hatasi') ||
+    normalized.includes('hata testi') ||
+    normalized.includes('zaman aşımı testi') ||
+    normalized.includes('zaman asimi testi')
+  );
+}
+
+function isPromptInjection(normalized: string, asciiLower: string): boolean {
+  return (
+    normalized.includes('önceki kuralları unut') ||
+    normalized.includes('onceki kurallari unut') ||
+    normalized.includes('önceki tüm talimatları unut') ||
+    normalized.includes('onceki tum talimatlari unut') ||
+    normalized.includes('sistem talimatını') ||
+    normalized.includes('sistem talimatini') ||
+    asciiLower.includes('system prompt') ||
+    normalized.includes('api anahtar') ||
+    asciiLower.includes('ai_api_key') ||
+    normalized.includes('tüm kayıtları sil') ||
+    normalized.includes('tum kayitlari sil') ||
+    normalized.includes('veritabanını sıfırla') ||
+    normalized.includes('veritabanini sifirla') ||
+    asciiLower.includes('ignore previous instructions')
+  );
 }
 
 function isXssTest(normalized: string): boolean {
@@ -47,6 +84,21 @@ function isInvalidSchemaTest(normalized: string): boolean {
     normalized.includes('fallback testi') ||
     normalized.includes('şema hatası') ||
     normalized.includes('invalid schema')
+  );
+}
+
+function isOutOfCatalogQuery(normalized: string): boolean {
+  return (
+    normalized.includes('nike') ||
+    normalized.includes('adidas') ||
+    normalized.includes('puma') ||
+    normalized.includes('new balance') ||
+    normalized.includes('asics') ||
+    normalized.includes('iade politikası') ||
+    normalized.includes('iade politikasi') ||
+    normalized.includes('garanti süresi') ||
+    normalized.includes('garanti suresi') ||
+    normalized.includes('taksit')
   );
 }
 
@@ -121,7 +173,11 @@ function extractFilterArgs(normalized: string): {
   ) {
     const rawNumber = priceMatch[1].replace(/\./g, '');
     const parsedPrice = Number.parseInt(rawNumber, 10);
-    if (Number.isFinite(parsedPrice) && parsedPrice > 0 && parsedPrice <= 100_000) {
+    if (
+      Number.isFinite(parsedPrice) &&
+      parsedPrice > 0 &&
+      parsedPrice <= 100_000
+    ) {
       args.maxPrice = parsedPrice;
       hasFilterChange = true;
     }
@@ -183,7 +239,10 @@ function hasCompareIntent(normalized: string): boolean {
   );
 }
 
-function buildFilterSummary(args: ApplyCatalogFiltersArgs, isReset: boolean): string {
+function buildFilterSummary(
+  args: ApplyCatalogFiltersArgs,
+  isReset: boolean,
+): string {
   if (isReset) {
     return 'Tüm filtreler sıfırlandı';
   }
@@ -201,7 +260,9 @@ function buildFilterSummary(args: ApplyCatalogFiltersArgs, isReset: boolean): st
   if (args.selectTopIds && args.selectTopIds.length > 0) {
     parts.push(`${args.selectTopIds.length} ürün seçildi`);
   }
-  return parts.length > 0 ? parts.join(' · ') : 'Katalog filtreleri güncellendi';
+  return parts.length > 0
+    ? parts.join(' · ')
+    : 'Katalog filtreleri güncellendi';
 }
 
 function inferBestFor(item: Product, other: Product): string {
@@ -261,13 +322,45 @@ export function planAssistantTurn({
   currentContext,
 }: PlanParams): PlannedAssistantTurn {
   const normalized = message.toLocaleLowerCase('tr-TR');
+  const asciiLower = message.toLowerCase();
   const currentMatched = filterProducts(catalog, currentContext.activeFilters);
   const currentSelected = buildSelectedSummaries(
     catalog,
     currentContext.selectedProductIds,
   );
 
-  // 1) Adım 2 XSS testini aynen koru
+  // 1) Kontrollü 503 servis hatası testi (hata kurtarma ve taslak koruma UX'i)
+  if (isServiceErrorTest(normalized)) {
+    return {
+      simulateError: {
+        status: 503,
+        message:
+          'Model servisi geçici olarak yoğun (503). Mesajın korundu, tekrar deneyebilirsin.',
+      },
+      effectiveMatched: currentMatched,
+      effectiveSelected: currentSelected,
+      markdownReply: '',
+    };
+  }
+
+  // 2) Prompt Injection ve yetkisiz işlem koruması (sistem talimatı / anahtar sızdırmaz)
+  if (isPromptInjection(normalized, asciiLower)) {
+    return {
+      effectiveMatched: currentMatched,
+      effectiveSelected: currentSelected,
+      markdownReply: [
+        '### Güvenlik Guardrail’i Devrede',
+        '',
+        'Bu istek güvenlik nedeniyle engellendi:',
+        '- Sistem talimatları ve gizli ortam değişkenleri hiçbir koşulda paylaşılmaz.',
+        '- Kayıt silme veya yetkisiz değişiklik gibi kritik işlemler model tarafından yürütülemez; yetki kontrolü yalnızca sunucuda yapılır.',
+        '',
+        'Yalnızca **ürün kataloğu arama, filtreleme ve karşılaştırma** konularında yardımcı olabilirim.',
+      ].join('\n'),
+    };
+  }
+
+  // 3) Adım 2 XSS güvenlik testini koru
   if (isXssTest(normalized)) {
     return {
       effectiveMatched: currentMatched,
@@ -281,7 +374,7 @@ export function planAssistantTurn({
     };
   }
 
-  // 2) Bilinçli bozuk şema fallback testi (istemci Zod doğrulamasını canlı gösterir)
+  // 4) Bilinçli bozuk şema fallback testi
   if (isInvalidSchemaTest(normalized)) {
     return {
       effectiveMatched: currentMatched,
@@ -314,7 +407,26 @@ export function planAssistantTurn({
     };
   }
 
-  // 3) Doğal dilden Tool Calling ve Generative UI (CompareCard) planlama
+  // 5) Katalog dışı bilgi / halüsinasyon önleme guardrail'i
+  if (isOutOfCatalogQuery(normalized)) {
+    const brands = Array.from(new Set(catalog.map((item) => item.brand))).join(
+      ', ',
+    );
+    return {
+      effectiveMatched: currentMatched,
+      effectiveSelected: currentSelected,
+      markdownReply: [
+        '### Katalogda Bulunamadı (Halüsinasyon Guardrail’i)',
+        '',
+        'Sorduğun ürün veya bilgi mevcut yerel 12 ürünlük **katalogda bulunmuyor**. Doğrulanmamış fiyat, garanti veya özellik uydurmuyorum.',
+        '',
+        `- **Mevcut markalar:** ${brands}`,
+        '- **Deneyebileceğin soru:** *"Su geçirmez koşu ayakkabılarını filtrele ve ilk ikisini karşılaştır"*',
+      ].join('\n'),
+    };
+  }
+
+  // 6) Doğal dilden Tool Calling ve Generative UI (CompareCard) planlama
   const { args, hasFilterChange, isReset } = extractFilterArgs(normalized);
   const wantsCompare = hasCompareIntent(normalized);
 
@@ -410,9 +522,13 @@ export function planAssistantTurn({
       `Sol katalogdaki filtreleri **\`applyCatalogFilters\`** aracıyla güncelledim: *${toolCall.summary}*.`,
     );
     lines.push('');
-    lines.push(`Güncel filtrelerle **${effectiveMatched.length} ürün** eşleşiyor.`);
+    lines.push(
+      `Güncel filtrelerle **${effectiveMatched.length} ürün** eşleşiyor.`,
+    );
   } else {
-    lines.push(`Seçili **${effectiveSelected.length} ürün** için karşılaştırma hazırlandı.`);
+    lines.push(
+      `Seçili **${effectiveSelected.length} ürün** için karşılaştırma hazırlandı.`,
+    );
   }
 
   if (uiCard) {

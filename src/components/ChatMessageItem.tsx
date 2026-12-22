@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
-import type { ChatMessage } from '@/lib/assistant-schema';
+import type { ChatMessage, FeedbackRating } from '@/lib/assistant-schema';
 import { CompareCard, CompareCardFallback } from './CompareCard';
 import { SafeMarkdown } from './SafeMarkdown';
 
@@ -10,6 +10,7 @@ interface ChatMessageItemProps {
   canRegenerate: boolean;
   onRegenerate: (prompt: string, assistantMsgId: string) => void;
   onRetry: (prompt: string, assistantMsgId: string) => void;
+  onFeedback: (messageId: string, rating: FeedbackRating) => void;
 }
 
 export const ChatMessageItem = memo(function ChatMessageItem({
@@ -17,6 +18,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   canRegenerate,
   onRegenerate,
   onRetry,
+  onFeedback,
 }: ChatMessageItemProps) {
   const [copied, setCopied] = useState(false);
 
@@ -122,6 +124,34 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                   ↺ Yeniden Üret
                 </button>
               )}
+              {message.content.length > 0 && (
+                <div className="feedback-group" role="group" aria-label="Yanıt geri bildirimi">
+                  <button
+                    type="button"
+                    className={`feedback-btn${
+                      message.feedback === 'up' ? ' feedback-btn--active-up' : ''
+                    }`}
+                    aria-pressed={message.feedback === 'up'}
+                    aria-label="Yanıt faydalı"
+                    onClick={() => onFeedback(message.id, 'up')}
+                  >
+                    👍
+                  </button>
+                  <button
+                    type="button"
+                    className={`feedback-btn${
+                      message.feedback === 'down'
+                        ? ' feedback-btn--active-down'
+                        : ''
+                    }`}
+                    aria-pressed={message.feedback === 'down'}
+                    aria-label="Yanıt hatalı"
+                    onClick={() => onFeedback(message.id, 'down')}
+                  >
+                    👎
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -154,9 +184,35 @@ export const ChatMessageItem = memo(function ChatMessageItem({
               >
                 {copied ? 'Kopyalandı' : 'Kopyala'}
               </button>
+              <div className="feedback-group" role="group" aria-label="Yanıt geri bildirimi">
+                <button
+                  type="button"
+                  className={`feedback-btn${
+                    message.feedback === 'up' ? ' feedback-btn--active-up' : ''
+                  }`}
+                  aria-pressed={message.feedback === 'up'}
+                  aria-label="Yanıt faydalı"
+                  onClick={() => onFeedback(message.id, 'up')}
+                >
+                  👍
+                </button>
+                <button
+                  type="button"
+                  className={`feedback-btn${
+                    message.feedback === 'down'
+                      ? ' feedback-btn--active-down'
+                      : ''
+                  }`}
+                  aria-pressed={message.feedback === 'down'}
+                  aria-label="Yanıt hatalı"
+                  onClick={() => onFeedback(message.id, 'down')}
+                >
+                  👎
+                </button>
+              </div>
               {message.totalMs !== undefined && (
                 <span className="msg-duration">
-                  Toplam: ~{message.totalMs} ms
+                  ~{message.totalMs} ms
                 </span>
               )}
             </div>

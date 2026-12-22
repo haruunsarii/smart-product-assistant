@@ -122,6 +122,8 @@ export type MessageStatus =
   | 'stopped'
   | 'error';
 
+export type FeedbackRating = 'up' | 'down';
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -135,4 +137,5 @@ export interface ChatMessage {
   toolCalls?: ToolCallEvent[];
   uiCard?: UiCardEvent;
   uiCardError?: UiCardError;
+  feedback?: FeedbackRating;
 }

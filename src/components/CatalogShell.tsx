@@ -101,10 +101,10 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
       <header className="site-header">
         <div className="header-inner">
           <div className="brand-group">
-            <span className="eyebrow">Proje 1 · Adım 3</span>
+            <span className="eyebrow">Proje 1 · Adım 4</span>
             <h1 className="site-title">Akıllı Ürün Arama ve Karşılaştırma Asistanı</h1>
             <p className="site-subtitle">
-              Tool Calling (<code>applyCatalogFilters</code>), <code>Zod</code> doğrulamalı Generative UI (<code>&lt;CompareCard /&gt;</code>) ve güvenli akış
+              Tool Calling, <code>&lt;CompareCard /&gt;</code>, <code>👍/👎</code> telemetri ve 15 senaryoluk Eval güvencesi
             </p>
           </div>
           <div className="header-stats">

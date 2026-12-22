@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Akıllı Ürün Arama ve Karşılaştırma Asistanı — Adım 3',
+  title: 'Akıllı Ürün Arama ve Karşılaştırma Asistanı — Adım 4',
   description:
-    'Tool Calling (applyCatalogFilters), Zod doğrulamalı Generative UI (CompareCard), güvenli fallback ve canlı SSE streaming arayüzü (Proje 1 · Adım 3).',
+    'Üretim kalitesi: Tool Calling, Generative UI, 👍/👎 geri bildirim telemetrisi, timeout/503 hata kurtarma ve 15 senaryoluk Eval suite (Proje 1 · Final).',
 };
 
 export default function RootLayout({
