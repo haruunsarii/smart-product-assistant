@@ -2,10 +2,15 @@ import {
   StreamDeltaEventSchema,
   StreamDoneEventSchema,
   StreamMetaEventSchema,
+  ToolCallEventSchema,
+  UiCardEventSchema,
   type AssistantContext,
   type StreamDeltaEvent,
   type StreamDoneEvent,
   type StreamMetaEvent,
+  type ToolCallEvent,
+  type UiCardError,
+  type UiCardEvent,
 } from '@/lib/assistant-schema';
 
 export class AssistantApiError extends Error {
@@ -18,6 +23,10 @@ export class AssistantApiError extends Error {
   }
 }
 
+export type UiCardResult =
+  | { ok: true; card: UiCardEvent }
+  | { ok: false; error: UiCardError };
+
 interface StreamAssistantOptions {
   message: string;
   context: AssistantContext;
@@ -25,15 +34,33 @@ interface StreamAssistantOptions {
   onMeta: (event: StreamMetaEvent) => void;
   onDelta: (event: StreamDeltaEvent) => void;
   onDone: (event: StreamDoneEvent) => void;
+  onToolCall?: (event: ToolCallEvent) => void;
+  onUiCard?: (result: UiCardResult) => void;
 }
 
 interface ErrorPayload {
   error?: string;
 }
 
+function formatZodIssues(
+  issues: Array<{ path: PropertyKey[]; message: string }>,
+): string {
+  return issues
+    .slice(0, 3)
+    .map((issue) => {
+      const pathText =
+        issue.path.length > 0 ? issue.path.map(String).join('.') : 'root';
+      return `${pathText}: ${issue.message}`;
+    })
+    .join(' | ');
+}
+
 function processSseBlock(
   block: string,
-  callbacks: Pick<StreamAssistantOptions, 'onMeta' | 'onDelta' | 'onDone'>,
+  callbacks: Pick<
+    StreamAssistantOptions,
+    'onMeta' | 'onDelta' | 'onDone' | 'onToolCall' | 'onUiCard'
+  >,
 ) {
   const lines = block.split('\n');
   let eventName = 'message';
@@ -54,15 +81,42 @@ function processSseBlock(
   try {
     parsedJson = JSON.parse(rawData);
   } catch {
+    if (eventName === 'ui_card' && callbacks.onUiCard) {
+      callbacks.onUiCard({
+        ok: false,
+        error: {
+          summary: 'JSON ayrıştırma hatası: model çıktısı geçerli JSON değil.',
+          rawPreview: rawData.slice(0, 400),
+        },
+      });
+    }
     return;
   }
 
   if (eventName === 'meta') {
     const validated = StreamMetaEventSchema.safeParse(parsedJson);
     if (validated.success) callbacks.onMeta(validated.data);
+  } else if (eventName === 'tool_call') {
+    const validated = ToolCallEventSchema.safeParse(parsedJson);
+    if (validated.success && callbacks.onToolCall) {
+      callbacks.onToolCall(validated.data);
+    }
   } else if (eventName === 'delta') {
     const validated = StreamDeltaEventSchema.safeParse(parsedJson);
     if (validated.success) callbacks.onDelta(validated.data);
+  } else if (eventName === 'ui_card' && callbacks.onUiCard) {
+    const validated = UiCardEventSchema.safeParse(parsedJson);
+    if (validated.success) {
+      callbacks.onUiCard({ ok: true, card: validated.data });
+    } else {
+      callbacks.onUiCard({
+        ok: false,
+        error: {
+          summary: formatZodIssues(validated.error.issues),
+          rawPreview: JSON.stringify(parsedJson, null, 2).slice(0, 400),
+        },
+      });
+    }
   } else if (eventName === 'done') {
     const validated = StreamDoneEventSchema.safeParse(parsedJson);
     if (validated.success) callbacks.onDone(validated.data);
@@ -76,6 +130,8 @@ export async function streamAssistantResponse({
   onMeta,
   onDelta,
   onDone,
+  onToolCall,
+  onUiCard,
 }: StreamAssistantOptions): Promise<void> {
   const response = await fetch('/api/assistant', {
     method: 'POST',
@@ -114,7 +170,13 @@ export async function streamAssistantResponse({
         const block = buffer.slice(0, boundaryIndex);
         buffer = buffer.slice(boundaryIndex + 2);
         if (block.trim().length > 0) {
-          processSseBlock(block, { onMeta, onDelta, onDone });
+          processSseBlock(block, {
+            onMeta,
+            onDelta,
+            onDone,
+            onToolCall,
+            onUiCard,
+          });
         }
         boundaryIndex = buffer.indexOf('\n\n');
       }
@@ -123,7 +185,13 @@ export async function streamAssistantResponse({
     buffer += decoder.decode();
     buffer = buffer.replace(/\r\n/g, '\n');
     if (buffer.trim().length > 0) {
-      processSseBlock(buffer, { onMeta, onDelta, onDone });
+      processSseBlock(buffer, {
+        onMeta,
+        onDelta,
+        onDone,
+        onToolCall,
+        onUiCard,
+      });
     }
   } finally {
     reader.releaseLock();

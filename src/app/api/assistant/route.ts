@@ -4,13 +4,13 @@ import {
   StreamDeltaEventSchema,
   StreamDoneEventSchema,
   StreamMetaEventSchema,
+  ToolCallEventSchema,
+  UiCardEventSchema,
 } from '@/lib/assistant-schema';
-import { filterProducts, loadCatalogProducts } from '@/lib/catalog';
-import {
-  buildMockMarkdownReply,
-  splitIntoStreamChunks,
-} from '@/lib/mock-stream-reply';
+import { loadCatalogProducts } from '@/lib/catalog';
+import { splitIntoStreamChunks } from '@/lib/mock-stream-reply';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { planAssistantTurn } from '@/lib/tool-planner';
 
 function getClientKey(request: NextRequest): string {
   const forwardedFor = request.headers.get('x-forwarded-for');
@@ -96,17 +96,11 @@ export async function POST(request: NextRequest) {
 
   const { context, message } = parsed.data;
   const catalog = loadCatalogProducts();
-  const matchedProducts = filterProducts(catalog, context.activeFilters);
-
-  const selectedIdSet = new Set(context.selectedProductIds);
-  const selectedProducts = catalog
-    .filter((product) => selectedIdSet.has(product.id))
-    .map((product) => ({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      rating: product.rating,
-    }));
+  const plan = planAssistantTurn({
+    message,
+    catalog,
+    currentContext: context,
+  });
 
   const contextTokenEstimate = Math.max(
     1,
@@ -119,25 +113,18 @@ export async function POST(request: NextRequest) {
   const metaEvent = StreamMetaEventSchema.parse({
     mode,
     proxyProtected: true,
-    matchedCount: matchedProducts.length,
+    matchedCount: plan.effectiveMatched.length,
     contextTokenEstimate,
-    selectedProducts,
+    selectedProducts: plan.effectiveSelected,
   });
 
-  const markdownReply = buildMockMarkdownReply({
-    message,
-    matchedProducts,
-    selectedProducts,
-    activeFilters: context.activeFilters,
-  });
-  const chunks = splitIntoStreamChunks(markdownReply);
+  const chunks = splitIntoStreamChunks(plan.markdownReply);
 
   let cancelled = false;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        // İlk token süresini (TTFT) gerçekçi göstermek için kısa, iptal edilebilir bekleme
         await abortableDelay(180, request.signal);
         if (cancelled || request.signal.aborted) {
           controller.close();
@@ -146,16 +133,31 @@ export async function POST(request: NextRequest) {
 
         controller.enqueue(formatSseEvent('meta', metaEvent));
 
+        if (plan.toolCall) {
+          const validatedTool = ToolCallEventSchema.parse(plan.toolCall);
+          controller.enqueue(formatSseEvent('tool_call', validatedTool));
+          await abortableDelay(45, request.signal);
+        }
+
         for (const chunk of chunks) {
           if (cancelled || request.signal.aborted) {
             break;
           }
           const deltaEvent = StreamDeltaEventSchema.parse({ text: chunk });
           controller.enqueue(formatSseEvent('delta', deltaEvent));
-          await abortableDelay(45, request.signal);
+          await abortableDelay(42, request.signal);
         }
 
         if (!cancelled && !request.signal.aborted) {
+          if (plan.uiCard) {
+            const validatedCard = UiCardEventSchema.parse(plan.uiCard);
+            controller.enqueue(formatSseEvent('ui_card', validatedCard));
+          } else if (plan.rawInvalidUiCard !== undefined) {
+            // Sadece bilinçli fallback testi için ham bozuk JSON gönderilir;
+            // istemci tarafındaki Zod doğrulaması bunu yakalayıp fallback render eder.
+            controller.enqueue(formatSseEvent('ui_card', plan.rawInvalidUiCard));
+          }
+
           const doneEvent = StreamDoneEventSchema.parse({
             finishReason: 'stop',
             totalChunks: chunks.length,
