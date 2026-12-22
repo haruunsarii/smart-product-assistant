@@ -8,9 +8,9 @@ import {
   type Product,
 } from '@/lib/catalog';
 import type { AssistantContext } from '@/lib/assistant-schema';
+import { AssistantChatPanel } from './AssistantChatPanel';
 import { FilterBar } from './FilterBar';
 import { ProductCard } from './ProductCard';
-import { ProxyCheckPanel } from './ProxyCheckPanel';
 
 interface CatalogShellProps {
   initialProducts: Product[];
@@ -74,10 +74,10 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
       <header className="site-header">
         <div className="header-inner">
           <div className="brand-group">
-            <span className="eyebrow">Proje 1 · Adım 1</span>
+            <span className="eyebrow">Proje 1 · Adım 2</span>
             <h1 className="site-title">Akıllı Ürün Arama ve Karşılaştırma Asistanı</h1>
             <p className="site-subtitle">
-              AI’sız çalışan temiz ürün kataloğu + güvenli <code>/api/assistant</code> sunucu proxy temeli
+              Canlı <code>SSE</code> akışı, <code>AbortController</code>, akıllı auto-scroll ve güvenli Markdown
             </p>
           </div>
           <div className="header-stats">
@@ -152,7 +152,7 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
           )}
         </div>
 
-        <ProxyCheckPanel context={assistantContext} />
+        <AssistantChatPanel context={assistantContext} />
       </main>
     </div>
   );

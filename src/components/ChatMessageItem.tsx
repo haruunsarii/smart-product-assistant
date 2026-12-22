@@ -1,0 +1,164 @@
+'use client';
+
+import { memo, useState } from 'react';
+import type { ChatMessage } from '@/lib/assistant-schema';
+import { SafeMarkdown } from './SafeMarkdown';
+
+interface ChatMessageItemProps {
+  message: ChatMessage;
+  canRegenerate: boolean;
+  onRegenerate: (prompt: string, assistantMsgId: string) => void;
+  onRetry: (prompt: string, assistantMsgId: string) => void;
+}
+
+export const ChatMessageItem = memo(function ChatMessageItem({
+  message,
+  canRegenerate,
+  onRegenerate,
+  onRetry,
+}: ChatMessageItemProps) {
+  const [copied, setCopied] = useState(false);
+
+  if (message.role === 'user') {
+    return (
+      <div className="chat-msg chat-msg--user">
+        <div className="chat-msg-bubble chat-msg-bubble--user">
+          {message.content}
+        </div>
+      </div>
+    );
+  }
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const hasMeta =
+    message.meta !== undefined || message.ttftMs !== undefined;
+
+  return (
+    <div className="chat-msg chat-msg--assistant">
+      <div className="chat-msg-bubble chat-msg-bubble--assistant">
+        {hasMeta && (
+          <div className="response-meta">
+            {message.ttftMs !== undefined && (
+              <span className="meta-pill">TTFT: ~{message.ttftMs} ms</span>
+            )}
+            {message.meta && (
+              <>
+                <span className="meta-pill">Mod: {message.meta.mode}</span>
+                <span className="meta-pill">
+                  Eşleşen: {message.meta.matchedCount}
+                </span>
+                <span className="meta-pill">
+                  ~{message.meta.contextTokenEstimate} token
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {message.status === 'submitted' && (
+          <div className="skeleton-stack" aria-label="İlk token bekleniyor">
+            <div className="skeleton-line skeleton-line--wide" />
+            <div className="skeleton-line skeleton-line--mid" />
+            <div className="skeleton-line skeleton-line--short" />
+            <span className="skeleton-caption">İlk token bekleniyor...</span>
+          </div>
+        )}
+
+        {message.status === 'streaming' && (
+          <div className="stream-body">
+            <SafeMarkdown content={message.content} isStreaming={true} />
+            <span className="stream-cursor" aria-hidden="true" />
+          </div>
+        )}
+
+        {message.status === 'stopped' && (
+          <div className="stream-body">
+            {message.content.length > 0 ? (
+              <SafeMarkdown content={message.content} isStreaming={false} />
+            ) : (
+              <p className="msg-muted-note">İlk token gelmeden akış durduruldu.</p>
+            )}
+            <div className="msg-actions">
+              <span className="status-badge status-badge--stopped">
+                Akış durduruldu
+              </span>
+              {canRegenerate && message.sourcePrompt && (
+                <button
+                  type="button"
+                  className="msg-action-btn"
+                  onClick={() =>
+                    onRegenerate(message.sourcePrompt ?? '', message.id)
+                  }
+                >
+                  ↺ Yeniden Üret
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {message.status === 'ready' && (
+          <div className="stream-body">
+            <SafeMarkdown content={message.content} isStreaming={false} />
+            <div className="msg-actions">
+              {canRegenerate && message.sourcePrompt && (
+                <button
+                  type="button"
+                  className="msg-action-btn"
+                  onClick={() =>
+                    onRegenerate(message.sourcePrompt ?? '', message.id)
+                  }
+                >
+                  ↺ Yeniden Üret
+                </button>
+              )}
+              <button
+                type="button"
+                className="msg-action-btn"
+                onClick={handleCopy}
+              >
+                {copied ? 'Kopyalandı' : 'Kopyala'}
+              </button>
+              {message.totalMs !== undefined && (
+                <span className="msg-duration">
+                  Toplam: ~{message.totalMs} ms
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {message.status === 'error' && (
+          <div className="error-box" role="alert">
+            <div className="error-title">Yanıt oluşturulamadı</div>
+            <p className="error-text">
+              {message.errorText ?? 'Bağlantı kesildi. Lütfen tekrar deneyin.'}
+            </p>
+            {message.sourcePrompt && (
+              <div className="msg-actions">
+                <button
+                  type="button"
+                  className="msg-action-btn"
+                  onClick={() =>
+                    onRetry(message.sourcePrompt ?? '', message.id)
+                  }
+                >
+                  Tekrar Dene
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
