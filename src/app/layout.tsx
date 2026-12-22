@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Akıllı Ürün Arama ve Karşılaştırma Asistanı — Adım 2',
+  title: 'Akıllı Ürün Arama ve Karşılaştırma Asistanı — Adım 3',
   description:
-    'Canlı SSE streaming, AbortController, akıllı auto-scroll, React.memo ve güvenli Markdown (XSS korumalı) AI asistan arayüzü (Proje 1 · Adım 2).',
+    'Tool Calling (applyCatalogFilters), Zod doğrulamalı Generative UI (CompareCard), güvenli fallback ve canlı SSE streaming arayüzü (Proje 1 · Adım 3).',
 };
 
 export default function RootLayout({

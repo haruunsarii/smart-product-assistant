@@ -1,13 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   DEFAULT_FILTERS,
   filterProducts,
   type FilterState,
   type Product,
 } from '@/lib/catalog';
-import type { AssistantContext } from '@/lib/assistant-schema';
+import type { AssistantContext, ToolCallEvent } from '@/lib/assistant-schema';
 import { AssistantChatPanel } from './AssistantChatPanel';
 import { FilterBar } from './FilterBar';
 import { ProductCard } from './ProductCard';
@@ -22,6 +22,7 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
+  const [toolBanner, setToolBanner] = useState<string | null>(null);
 
   const filteredProducts = useMemo(
     () => filterProducts(initialProducts, filters),
@@ -48,6 +49,31 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
     [filters, selectedIds],
   );
 
+  const handleManualFilterChange = useCallback((next: FilterState) => {
+    setFilters(next);
+    setToolBanner(null);
+  }, []);
+
+  const handleApplyToolFilters = useCallback((toolCall: ToolCallEvent) => {
+    const { args, summary, toolName } = toolCall;
+    setSelectionNotice(null);
+    setFilters((prev) => ({
+      ...prev,
+      ...(args.query !== undefined ? { query: args.query } : {}),
+      ...(args.category !== undefined ? { category: args.category } : {}),
+      ...(args.maxPrice !== undefined ? { maxPrice: args.maxPrice } : {}),
+      ...(args.waterproofOnly !== undefined
+        ? { waterproofOnly: args.waterproofOnly }
+        : {}),
+      ...(args.minRating !== undefined ? { minRating: args.minRating } : {}),
+      ...(args.sortBy !== undefined ? { sortBy: args.sortBy } : {}),
+    }));
+    if (args.selectTopIds && args.selectTopIds.length > 0) {
+      setSelectedIds(args.selectTopIds.slice(0, MAX_COMPARE_ITEMS));
+    }
+    setToolBanner(`Asistan (${toolName}) filtreleri güncelledi: ${summary}`);
+  }, []);
+
   function handleToggleSelect(productId: string) {
     setSelectionNotice(null);
     setSelectedIds((prev) => {
@@ -67,6 +93,7 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
   function handleResetFilters() {
     setFilters(DEFAULT_FILTERS);
     setSelectionNotice(null);
+    setToolBanner(null);
   }
 
   return (
@@ -74,10 +101,10 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
       <header className="site-header">
         <div className="header-inner">
           <div className="brand-group">
-            <span className="eyebrow">Proje 1 · Adım 2</span>
+            <span className="eyebrow">Proje 1 · Adım 3</span>
             <h1 className="site-title">Akıllı Ürün Arama ve Karşılaştırma Asistanı</h1>
             <p className="site-subtitle">
-              Canlı <code>SSE</code> akışı, <code>AbortController</code>, akıllı auto-scroll ve güvenli Markdown
+              Tool Calling (<code>applyCatalogFilters</code>), <code>Zod</code> doğrulamalı Generative UI (<code>&lt;CompareCard /&gt;</code>) ve güvenli akış
             </p>
           </div>
           <div className="header-stats">
@@ -94,9 +121,22 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
           <FilterBar
             filters={filters}
             hasActiveFilters={hasActiveFilters}
-            onChange={setFilters}
+            onChange={handleManualFilterChange}
             onReset={handleResetFilters}
           />
+
+          {toolBanner && (
+            <div className="tool-applied-banner" role="status">
+              <span>{toolBanner}</span>
+              <button
+                type="button"
+                className="mini-text-btn"
+                onClick={() => setToolBanner(null)}
+              >
+                Kapat
+              </button>
+            </div>
+          )}
 
           <div className="results-bar">
             <p className="results-count" aria-live="polite">
@@ -152,7 +192,10 @@ export function CatalogShell({ initialProducts }: CatalogShellProps) {
           )}
         </div>
 
-        <AssistantChatPanel context={assistantContext} />
+        <AssistantChatPanel
+          context={assistantContext}
+          onApplyToolFilters={handleApplyToolFilters}
+        />
       </main>
     </div>
   );

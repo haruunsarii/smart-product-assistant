@@ -1143,6 +1143,359 @@ summary:focus-visible {
   color: var(--danger);
 }
 
+/* Adım 3: Tool Calling, CompareCard Generative UI, Fallback & Desktop 100vh Dock */
+.tool-applied-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  border: 1px solid #99d5cb;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sample-prompts {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sample-btn {
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.assistant-dock .textarea-input {
+  min-height: 56px;
+  max-height: 110px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.assistant-dock .dock-header {
+  gap: 4px;
+  padding-bottom: 8px;
+}
+
+.assistant-dock .dock-title {
+  font-size: 17px;
+}
+
+.assistant-dock .dock-desc {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.assistant-dock .context-disclosure summary {
+  padding: 7px 10px;
+}
+
+.tool-call-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tool-call-card {
+  border: 1px solid #b8e0d9;
+  background-color: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tool-call-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.tool-summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tool-details summary,
+.fallback-details summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.tool-pre,
+.fallback-pre {
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+/* Generative UI: CompareCard */
+.compare-card {
+  border: 1px solid #99d5cb;
+  background-color: var(--bg);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compare-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.compare-title {
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.compare-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.compare-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.compare-item-head {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.compare-item-head--winner {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.compare-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.compare-brand {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.winner-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.compare-item-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.compare-item-price {
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-strong);
+}
+
+.compare-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare-table tr:last-child th,
+.compare-table tr:last-child td {
+  border-bottom: none;
+}
+
+.compare-table thead th {
+  background-color: var(--surface-subtle);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.compare-table tbody th {
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.compare-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.compare-note-item {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.compare-note-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.compare-note-line {
+  color: var(--muted);
+}
+
+.note-pro {
+  color: var(--accent-strong);
+}
+
+.note-con {
+  color: var(--amber);
+}
+
+.compare-verdict {
+  background-color: var(--accent-soft);
+  border: 1px solid #99d5cb;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* Zod Validation Fallback Card */
+.fallback-card {
+  border: 1px solid #fcd34d;
+  background-color: var(--amber-soft);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fallback-title {
+  font-size: 13px;
+  font-weight: 750;
+  color: #78350f;
+}
+
+.fallback-text,
+.fallback-summary {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #451a03;
+}
+
+.fallback-text code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  background-color: rgba(255, 255, 255, 0.7);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+/* Desktop 100vh sticky panel fit */
+@media (min-width: 1041px) {
+  .assistant-dock {
+    position: sticky;
+    top: 16px;
+    height: calc(100vh - 32px);
+    max-height: 820px;
+    padding: 16px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .chat-viewport-wrapper {
+    flex: 1 1 0;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-viewport {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1040px) {
   .workspace-layout {
@@ -1151,6 +1504,13 @@ summary:focus-visible {
 
   .assistant-dock {
     position: static;
+    height: auto;
+    max-height: none;
+  }
+
+  .chat-viewport {
+    height: 360px;
+    flex: none;
   }
 }
 

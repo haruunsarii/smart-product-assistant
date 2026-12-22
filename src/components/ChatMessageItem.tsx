@@ -2,6 +2,7 @@
 
 import { memo, useState } from 'react';
 import type { ChatMessage } from '@/lib/assistant-schema';
+import { CompareCard, CompareCardFallback } from './CompareCard';
 import { SafeMarkdown } from './SafeMarkdown';
 
 interface ChatMessageItemProps {
@@ -64,6 +65,25 @@ export const ChatMessageItem = memo(function ChatMessageItem({
           </div>
         )}
 
+        {message.toolCalls && message.toolCalls.length > 0 && (
+          <div className="tool-call-list">
+            {message.toolCalls.map((tool) => (
+              <div key={tool.callId} className="tool-call-card">
+                <div className="tool-call-header">
+                  <span className="tool-badge">Araç: {tool.toolName}</span>
+                  <span className="tool-summary">{tool.summary}</span>
+                </div>
+                <details className="tool-details">
+                  <summary>Parametreler (JSON)</summary>
+                  <pre className="tool-pre">
+                    {JSON.stringify(tool.args, null, 2)}
+                  </pre>
+                </details>
+              </div>
+            ))}
+          </div>
+        )}
+
         {message.status === 'submitted' && (
           <div className="skeleton-stack" aria-label="İlk token bekleniyor">
             <div className="skeleton-line skeleton-line--wide" />
@@ -109,6 +129,12 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         {message.status === 'ready' && (
           <div className="stream-body">
             <SafeMarkdown content={message.content} isStreaming={false} />
+
+            {message.uiCard && <CompareCard data={message.uiCard.data} />}
+            {message.uiCardError && (
+              <CompareCardFallback error={message.uiCardError} />
+            )}
+
             <div className="msg-actions">
               {canRegenerate && message.sourcePrompt && (
                 <button

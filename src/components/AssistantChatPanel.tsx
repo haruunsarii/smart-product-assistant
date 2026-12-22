@@ -8,19 +8,26 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import type { AssistantContext, ChatMessage } from '@/lib/assistant-schema';
+import type {
+  AssistantContext,
+  ChatMessage,
+  ToolCallEvent,
+} from '@/lib/assistant-schema';
 import { AssistantApiError, streamAssistantResponse } from '@/lib/sse-client';
 import { ChatMessageItem } from './ChatMessageItem';
 
 interface AssistantChatPanelProps {
   context: AssistantContext;
+  onApplyToolFilters: (toolCall: ToolCallEvent) => void;
 }
 
 const MAX_MESSAGE_LENGTH = 500;
 const NEAR_BOTTOM_THRESHOLD_PX = 36;
 
-const STREAM_SAMPLE_PROMPT =
-  '2500 TL altı, su geçirmez koşu ayakkabılarını özetle ve uzun bir değerlendirme yaz';
+const TOOL_COMPARE_PROMPT =
+  '2500 TL altı, su geçirmez koşu ayakkabılarını filtrele ve ilk ikisini karşılaştır';
+const FALLBACK_TEST_PROMPT =
+  'Bozuk şema fallback testi: geçersiz CompareCard JSON döndür';
 const XSS_SAMPLE_PROMPT =
   'XSS güvenlik testi: zararlı HTML ve javascript linki döndür';
 
@@ -28,7 +35,10 @@ function createMessageId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
+export function AssistantChatPanel({
+  context,
+  onApplyToolFilters,
+}: AssistantChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [streamErrorBanner, setStreamErrorBanner] = useState<string | null>(
@@ -41,10 +51,15 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
   const contextRef = useRef(context);
+  const onApplyToolFiltersRef = useRef(onApplyToolFilters);
 
   useEffect(() => {
     contextRef.current = context;
   }, [context]);
+
+  useEffect(() => {
+    onApplyToolFiltersRef.current = onApplyToolFilters;
+  }, [onApplyToolFilters]);
 
   useEffect(() => {
     return () => {
@@ -110,6 +125,9 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
                   totalMs: undefined,
                   meta: undefined,
                   errorText: undefined,
+                  toolCalls: undefined,
+                  uiCard: undefined,
+                  uiCardError: undefined,
                   sourcePrompt: promptText,
                 }
               : msg,
@@ -149,6 +167,19 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
               ),
             );
           },
+          onToolCall: (toolCall) => {
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id === assistantMsgId
+                  ? {
+                      ...msg,
+                      toolCalls: [...(msg.toolCalls ?? []), toolCall],
+                    }
+                  : msg,
+              ),
+            );
+            onApplyToolFiltersRef.current(toolCall);
+          },
           onDelta: ({ text }) => {
             if (!text) return;
             receivedAnyDelta = true;
@@ -169,6 +200,17 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
                     }
                   : msg,
               ),
+            );
+          },
+          onUiCard: (result) => {
+            setMessages((prev) =>
+              prev.map((msg) => {
+                if (msg.id !== assistantMsgId) return msg;
+                if (result.ok) {
+                  return { ...msg, uiCard: result.card, uiCardError: undefined };
+                }
+                return { ...msg, uiCard: undefined, uiCardError: result.error };
+              }),
             );
           },
           onDone: () => {
@@ -277,22 +319,21 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
     <aside className="assistant-dock" aria-label="Akışlı AI Asistanı">
       <div className="dock-header">
         <div className="dock-header-top">
-          <span className="eyebrow">Adım 2 · Streaming &amp; XSS</span>
+          <span className="eyebrow">Adım 3 · Tool Calling &amp; GenUI</span>
           {messages.length > 0 && (
             <button
               type="button"
               className="mini-text-btn"
               onClick={handleClearChat}
             >
-              Sohbeti Temizle
+              Temizle
             </button>
           )}
         </div>
-        <h2 className="dock-title">Akışlı Asistan (SSE)</h2>
+        <h2 className="dock-title">Akıllı Asistan</h2>
         <p className="dock-desc">
-          Yanıtlar <code>POST /api/assistant</code> üzerinden canlı{' '}
-          <code>SSE</code> akışıyla gelir, <code>AbortController</code> ile
-          durdurulur ve güvenli Markdown olarak basılır.
+          Doğal dil ile filtre günceller (<code>applyCatalogFilters</code>) ve{' '}
+          <code>Zod</code> doğrulamalı <code>&lt;CompareCard /&gt;</code> üretir.
         </p>
       </div>
 
@@ -315,8 +356,9 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
             <div className="chat-empty">
               <p className="chat-empty-title">Denemek için bir senaryo seç</p>
               <p className="chat-empty-desc">
-                Uzun bir yanıt başlatıp yukarı kaydırarak akıllı scroll&apos;u
-                veya XSS testiyle güvenli render&apos;ı görebilirsin.
+                <strong>Tool + Karşılaştır</strong> ile sol kataloğu doğal dilden
+                filtreleyebilir veya <strong>Bozuk Şema</strong> ile güvenli
+                fallback korumasını test edebilirsin.
               </p>
             </div>
           ) : (
@@ -347,23 +389,30 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
         <button
           type="button"
           className="sample-btn"
-          onClick={() => setInputValue(STREAM_SAMPLE_PROMPT)}
+          onClick={() => setInputValue(TOOL_COMPARE_PROMPT)}
         >
-          Akış &amp; scroll testi: Uzun özet
+          Tool + Karşılaştır
+        </button>
+        <button
+          type="button"
+          className="sample-btn sample-btn--amber"
+          onClick={() => setInputValue(FALLBACK_TEST_PROMPT)}
+        >
+          Bozuk Şema (Fallback)
         </button>
         <button
           type="button"
           className="sample-btn sample-btn--amber"
           onClick={() => setInputValue(XSS_SAMPLE_PROMPT)}
         >
-          XSS güvenlik testi: &lt;img&gt; &amp; javascript:
+          XSS Testi
         </button>
         <button
           type="button"
           className="sample-btn sample-btn--danger"
           onClick={() => setInputValue('a')}
         >
-          Zod 400 testi: &ldquo;a&rdquo;
+          Zod 400
         </button>
       </div>
 
@@ -390,7 +439,7 @@ export function AssistantChatPanel({ context }: AssistantChatPanelProps) {
         <textarea
           id="assistant-message"
           className="textarea-input"
-          placeholder="Örn. Seçtiğim ürünleri yağmurlu koşu için özetle..."
+          placeholder="Örn. 2500 TL altı, su geçirmez koşu ayakkabılarını filtrele ve karşılaştır..."
           value={inputValue}
           onChange={(event) => setInputValue(event.target.value)}
         />
