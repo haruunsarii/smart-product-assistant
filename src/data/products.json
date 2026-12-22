@@ -1,0 +1,242 @@
+[
+  {
+    "id": "sku-101",
+    "name": "Bora Shield GTX Koşu Ayakkabısı",
+    "brand": "KuzeyRun",
+    "category": "kosu",
+    "price": 2290,
+    "rating": 4.8,
+    "reviewCount": 318,
+    "waterproof": true,
+    "weightGrams": 272,
+    "cushioning": "Dengeli",
+    "highlights": [
+      "Yağmurlu asfalt için su geçirmez membran",
+      "Islak zeminde kaydırmaz kauçuk taban",
+      "Gece koşusu için reflektör detaylar"
+    ],
+    "tradeoff": "Sıcak yaz günlerinde fileli modellere göre biraz daha sıcak tutabilir.",
+    "inStock": true,
+    "accentTone": "teal"
+  },
+  {
+    "id": "sku-102",
+    "name": "Vela RainPace 2",
+    "brand": "Poyraz Sport",
+    "category": "kosu",
+    "price": 2450,
+    "rating": 4.6,
+    "reviewCount": 204,
+    "waterproof": true,
+    "weightGrams": 258,
+    "cushioning": "Hafif",
+    "highlights": [
+      "Hızlı kuruyan su itici saya kaplaması",
+      "Düşük ağırlıkla tempo koşusuna uygun",
+      "Topukta darbe emici jel yastıklama"
+    ],
+    "tradeoff": "Uzun maraton mesafelerinde yastıklama sert gelebilir.",
+    "inStock": true,
+    "accentTone": "amber"
+  },
+  {
+    "id": "sku-103",
+    "name": "AlpinStride Pro Gore-Tex",
+    "brand": "ZirveLab",
+    "category": "kosu",
+    "price": 3690,
+    "rating": 4.9,
+    "reviewCount": 146,
+    "waterproof": true,
+    "weightGrams": 286,
+    "cushioning": "Maksimum",
+    "highlights": [
+      "Çift yoğunluklu karbon destekli orta taban",
+      "Üst seviye nefes alabilen su geçirmez astar",
+      "Uzun mesafe koşusunda bilek stabilitesi"
+    ],
+    "tradeoff": "Fiyatı başlangıç ve orta bütçe aralığının üzerindedir.",
+    "inStock": true,
+    "accentTone": "slate"
+  },
+  {
+    "id": "sku-104",
+    "name": "Esinti AirLite Tempo",
+    "brand": "KuzeyRun",
+    "category": "kosu",
+    "price": 1790,
+    "rating": 4.5,
+    "reviewCount": 412,
+    "waterproof": false,
+    "weightGrams": 224,
+    "cushioning": "Hafif",
+    "highlights": [
+      "Çok yüksek nefes alabilir örme üst yüzey",
+      "Yazlık asfalt ve salon koşusu için ideal",
+      "Fiyat/performans odaklı günlük antrenman tabanı"
+    ],
+    "tradeoff": "Su geçirmez olmadığı için yağışlı havalara uygun değildir.",
+    "inStock": true,
+    "accentTone": "teal"
+  },
+  {
+    "id": "sku-105",
+    "name": "Karadağ Trail Grip WP",
+    "brand": "TorosGear",
+    "category": "outdoor",
+    "price": 2490,
+    "rating": 4.7,
+    "reviewCount": 189,
+    "waterproof": true,
+    "weightGrams": 354,
+    "cushioning": "Dengeli",
+    "highlights": [
+      "4 mm derinliğinde çamur tutmayan dişli taban",
+      "Burun korumalı kaya çarpma bariyeri",
+      "Dikiş sızdırmaz su geçirmez dil yapısı"
+    ],
+    "tradeoff": "Şehir içi düz asfaltta normal koşu ayakkabılarına göre ağırdır.",
+    "inStock": true,
+    "accentTone": "olive"
+  },
+  {
+    "id": "sku-106",
+    "name": "Kaçkar Ridge Mid",
+    "brand": "ZirveLab",
+    "category": "outdoor",
+    "price": 3290,
+    "rating": 4.8,
+    "reviewCount": 267,
+    "waterproof": true,
+    "weightGrams": 420,
+    "cushioning": "Maksimum",
+    "highlights": [
+      "Yarım boğazlı bilek burkulma desteği",
+      "Zorlu doğa yürüyüşünde yüksek ıslak taş tutuşu",
+      "Soğuk havaya dayanıklı yalıtımlı iç astar"
+    ],
+    "tradeoff": "Günlük kısa şehir yürüyüşleri için fazla sert olabilir.",
+    "inStock": true,
+    "accentTone": "slate"
+  },
+  {
+    "id": "sku-107",
+    "name": "SırtPath Hafif Trek",
+    "brand": "TorosGear",
+    "category": "outdoor",
+    "price": 2150,
+    "rating": 4.4,
+    "reviewCount": 134,
+    "waterproof": false,
+    "weightGrams": 310,
+    "cushioning": "Dengeli",
+    "highlights": [
+      "Kuru patika yürüyüşleri için hızlı esneme",
+      "Toz girmesini azaltan sık dokuma file",
+      "Topuk çekme halkası ile kolay giyim"
+    ],
+    "tradeoff": "Sağanak yağış ve dere geçişleri için su geçirmez koruma sunmaz.",
+    "inStock": true,
+    "accentTone": "amber"
+  },
+  {
+    "id": "sku-108",
+    "name": "Yamaç Terra Low GTX",
+    "brand": "Poyraz Sport",
+    "category": "outdoor",
+    "price": 2890,
+    "rating": 4.6,
+    "reviewCount": 112,
+    "waterproof": true,
+    "weightGrams": 338,
+    "cushioning": "Dengeli",
+    "highlights": [
+      "Hem şehir yağmuruna hem patikaya uyumlu profil",
+      "Aşınmaya dayanıklı yan süet destekler",
+      "Hızlı bağcık kilitleme sistemi"
+    ],
+    "tradeoff": "Kışlık yüksek kar yürüyüşlerinde boğazsız yapısı kısa kalır.",
+    "inStock": false,
+    "accentTone": "olive"
+  },
+  {
+    "id": "sku-109",
+    "name": "Pera Walk Minimal",
+    "brand": "ModaAdım",
+    "category": "gunluk",
+    "price": 1650,
+    "rating": 4.5,
+    "reviewCount": 521,
+    "waterproof": false,
+    "weightGrams": 248,
+    "cushioning": "Hafif",
+    "highlights": [
+      "Sade monokrom ofis ve şehir kombin uyumu",
+      "Çıkarılabilir hafızalı köpük iç taban",
+      "Kolay silinebilir mat yüzey"
+    ],
+    "tradeoff": "Uzun süreli yağmurda dikiş yerlerinden su alabilir.",
+    "inStock": true,
+    "accentTone": "slate"
+  },
+  {
+    "id": "sku-110",
+    "name": "Kıyı DryCommute",
+    "brand": "ModaAdım",
+    "category": "gunluk",
+    "price": 2350,
+    "rating": 4.7,
+    "reviewCount": 198,
+    "waterproof": true,
+    "weightGrams": 292,
+    "cushioning": "Maksimum",
+    "highlights": [
+      "İşe gidiş gelişte ıslak kaldırıma karşı su geçirmez",
+      "Gün boyu ayakta durmaya uygun yumuşak taban",
+      "Bağcıksız esnek yaka ile hızlı kullanım"
+    ],
+    "tradeoff": "Sportif antrenman ve yüksek tempolu koşu için tasarlanmamıştır.",
+    "inStock": true,
+    "accentTone": "teal"
+  },
+  {
+    "id": "sku-111",
+    "name": "Riva Canvas Classic",
+    "brand": "KuzeyRun",
+    "category": "gunluk",
+    "price": 1390,
+    "rating": 4.2,
+    "reviewCount": 276,
+    "waterproof": false,
+    "weightGrams": 265,
+    "cushioning": "Hafif",
+    "highlights": [
+      "Geri dönüştürülmüş pamuklu kanvas üst yüzey",
+      "Uygun fiyatlı mevsimlik günlük tasarım",
+      "Esnek vulkanize düz taban"
+    ],
+    "tradeoff": "Uzun yürüyüşlerde taban yastıklaması sınırlıdır.",
+    "inStock": true,
+    "accentTone": "amber"
+  },
+  {
+    "id": "sku-112",
+    "name": "Lodos SoftStep Knit",
+    "brand": "Poyraz Sport",
+    "category": "gunluk",
+    "price": 1990,
+    "rating": 4.6,
+    "reviewCount": 344,
+    "waterproof": false,
+    "weightGrams": 236,
+    "cushioning": "Maksimum",
+    "highlights": [
+      "Çorap formunda baskısız esnek örme saya",
+      "Seyahat ve tüm gün yürüyüş için hafif yapı",
+      "Makinede soğuk yıkamaya uygun materyal"
+    ],
+    "tradeoff": "Serin ve yağışlı kış günleri için fazla geçirgendir.",
+    "inStock": true,
+    "accentTone": "olive"
+  }
+]
