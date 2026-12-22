@@ -31,16 +31,46 @@ export const SelectedProductSummarySchema = z.object({
   rating: z.number(),
 });
 
-export const AssistantStep1ResponseSchema = z.object({
+export const StreamMetaEventSchema = z.object({
   mode: z.enum(['mock', 'live-ready']),
   proxyProtected: z.literal(true),
   matchedCount: z.number().int().nonnegative(),
-  selectedProducts: z.array(SelectedProductSummarySchema),
   contextTokenEstimate: z.number().int().nonnegative(),
-  reply: z.string(),
-  nextStepHint: z.string(),
+  selectedProducts: z.array(SelectedProductSummarySchema),
 });
 
+export const StreamDeltaEventSchema = z.object({
+  text: z.string(),
+});
+
+export const StreamDoneEventSchema = z.object({
+  finishReason: z.enum(['stop', 'aborted']),
+  totalChunks: z.number().int().nonnegative(),
+});
+
+export type FilterContext = z.infer<typeof FilterContextSchema>;
 export type AssistantContext = z.infer<typeof AssistantContextSchema>;
 export type AssistantRequest = z.infer<typeof AssistantRequestSchema>;
-export type AssistantStep1Response = z.infer<typeof AssistantStep1ResponseSchema>;
+export type SelectedProductSummary = z.infer<typeof SelectedProductSummarySchema>;
+export type StreamMetaEvent = z.infer<typeof StreamMetaEventSchema>;
+export type StreamDeltaEvent = z.infer<typeof StreamDeltaEventSchema>;
+export type StreamDoneEvent = z.infer<typeof StreamDoneEventSchema>;
+
+export type MessageStatus =
+  | 'submitted'
+  | 'streaming'
+  | 'ready'
+  | 'stopped'
+  | 'error';
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  status: MessageStatus;
+  ttftMs?: number;
+  totalMs?: number;
+  meta?: StreamMetaEvent;
+  errorText?: string;
+  sourcePrompt?: string;
+}
