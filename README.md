@@ -2,6 +2,8 @@
 
 Front-End + Yapay Zeka öğrenme yol haritasının **Proje 1 (Tamamlandı — 4/4 Adım)** uygulamasıdır (Next.js App Router, TypeScript, Vanilla CSS, `Zod` ve `react-markdown`).
 
+- **Canlı Demo:** https://smart-product-assistant.vercel.app/
+
 ## Durum ve Yol Haritası
 
 - **Adım 1 (Tamamlandı):** 12 ürünlük yerel katalog, erişilebilir arama/filtre/sıralama arayüzü, karşılaştırma seçimi (en fazla 2 ürün) ve gizli anahtarı yalnızca sunucuda tutan, `Zod` doğrulamalı + hız sınırlamalı `POST /api/assistant` BFF proxy'si.
